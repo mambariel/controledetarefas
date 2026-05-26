@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Controle de Tarefas do Trabalho</title>
+  <title>Controle de Tarefas e Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -17,14 +18,14 @@
     }
 
     header {
-      background: #1800ad;
+      background: linear-gradient(135deg, #1800ad, #3d2cff);
       color: white;
-      padding: 24px;
+      padding: 28px;
       text-align: center;
     }
 
     main {
-      max-width: 1100px;
+      max-width: 1200px;
       margin: 24px auto;
       padding: 0 16px;
     }
@@ -33,8 +34,8 @@
       background: white;
       padding: 20px;
       margin-bottom: 20px;
-      border-radius: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
     }
 
     h2 {
@@ -78,16 +79,42 @@
       opacity: 0.9;
     }
 
-    .danger {
-      background: #b00020;
+    .danger { background: #b00020; }
+    .secondary { background: #555; }
+    .success { background: #147a33; }
+    .full { grid-column: 1 / -1; }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
     }
 
-    .secondary {
-      background: #555;
+    .card {
+      background: #f4f6f8;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      border-left: 5px solid #1800ad;
     }
 
-    .full {
-      grid-column: 1 / -1;
+    .card strong {
+      display: block;
+      font-size: 28px;
+      color: #1800ad;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    .chart-box {
+      background: #f9fafb;
+      border-radius: 12px;
+      padding: 16px;
+      min-height: 320px;
     }
 
     table {
@@ -120,30 +147,35 @@
     .Andamento { background: #fff2cc; color: #8a6500; }
     .Pendente { background: #ffdada; color: #8a0000; }
 
-    .summary {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 12px;
+    .priority-Alta { color: #b00020; font-weight: bold; }
+    .priority-Média { color: #8a6500; font-weight: bold; }
+    .priority-Baixa { color: #146b2e; font-weight: bold; }
+
+    .small-text {
+      font-size: 13px;
+      color: #666;
     }
 
-    .card {
-      background: #f4f6f8;
-      border-radius: 10px;
-      padding: 16px;
-      text-align: center;
-    }
+    @media print {
+      form, .filters button, .danger, .secondary, .success {
+        display: none;
+      }
 
-    .card strong {
-      display: block;
-      font-size: 28px;
-      color: #1800ad;
+      body {
+        background: white;
+      }
+
+      section {
+        box-shadow: none;
+        border: 1px solid #ddd;
+      }
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>Controle de Tarefas do Trabalho</h1>
-    <p>Registre atividades, acompanhe status e gere relatórios semanais ou mensais.</p>
+    <h1>Controle de Tarefas e Dashboard</h1>
+    <p>Registre atividades, acompanhe produtividade e gere relatórios semanais ou mensais.</p>
   </header>
 
   <main>
@@ -158,6 +190,19 @@
         <div>
           <label for="area">Área / Projeto</label>
           <input type="text" id="area" placeholder="Ex: SISP, Licitação, Contratos" required />
+        </div>
+
+        <div>
+          <label for="category">Categoria</label>
+          <select id="category" required>
+            <option value="Reunião">Reunião</option>
+            <option value="Documento">Documento</option>
+            <option value="Análise">Análise</option>
+            <option value="Planejamento">Planejamento</option>
+            <option value="Acompanhamento">Acompanhamento</option>
+            <option value="Entrega Técnica">Entrega Técnica</option>
+            <option value="Outros">Outros</option>
+          </select>
         </div>
 
         <div>
@@ -178,13 +223,23 @@
           </select>
         </div>
 
+        <div>
+          <label for="hours">Tempo gasto</label>
+          <input type="number" id="hours" min="0" step="0.5" placeholder="Ex: 1.5" />
+        </div>
+
         <div class="full">
           <label for="activity">Atividade realizada</label>
           <textarea id="activity" placeholder="Descreva a atividade realizada" required></textarea>
         </div>
 
         <div class="full">
-          <label for="observation">Observação</label>
+          <label for="result">Resultado / Entrega</label>
+          <textarea id="result" placeholder="Ex: minuta produzida, reunião realizada, relatório encaminhado"></textarea>
+        </div>
+
+        <div class="full">
+          <label for="observation">Observação / Próximos passos</label>
           <textarea id="observation" placeholder="Ex: pendências, próximos passos, envolvidos"></textarea>
         </div>
 
@@ -193,17 +248,7 @@
     </section>
 
     <section>
-      <h2>Resumo</h2>
-      <div class="summary">
-        <div class="card"><strong id="totalTasks">0</strong>Total</div>
-        <div class="card"><strong id="doneTasks">0</strong>Concluídas</div>
-        <div class="card"><strong id="progressTasks">0</strong>Em andamento</div>
-        <div class="card"><strong id="pendingTasks">0</strong>Pendentes</div>
-      </div>
-    </section>
-
-    <section>
-      <h2>Filtros e relatório</h2>
+      <h2>Filtros do painel</h2>
       <div class="filters">
         <div>
           <label for="filterType">Período</label>
@@ -235,20 +280,70 @@
           </select>
         </div>
 
-        <button onclick="renderTasks()">Aplicar filtros</button>
+        <div>
+          <label for="filterArea">Área / Projeto</label>
+          <input type="text" id="filterArea" placeholder="Filtrar por projeto" />
+        </div>
+
+        <button onclick="renderAll()">Aplicar filtros</button>
         <button onclick="exportCSV()" class="secondary">Exportar CSV</button>
         <button onclick="window.print()" class="secondary">Imprimir / PDF</button>
+        <button onclick="exportJSON()" class="success">Backup JSON</button>
         <button onclick="clearAll()" class="danger">Limpar tudo</button>
       </div>
+    </section>
 
+    <section>
+      <h2>Resumo executivo</h2>
+      <div class="summary">
+        <div class="card"><strong id="totalTasks">0</strong>Total de atividades</div>
+        <div class="card"><strong id="doneTasks">0</strong>Concluídas</div>
+        <div class="card"><strong id="progressTasks">0</strong>Em andamento</div>
+        <div class="card"><strong id="pendingTasks">0</strong>Pendentes</div>
+        <div class="card"><strong id="completionRate">0%</strong>Taxa de conclusão</div>
+        <div class="card"><strong id="totalHours">0h</strong>Tempo registrado</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Dashboard</h2>
+      <p class="small-text">Os gráficos abaixo consideram os filtros aplicados no painel.</p>
+      <div class="dashboard-grid">
+        <div class="chart-box">
+          <h3>Status das atividades</h3>
+          <canvas id="statusChart"></canvas>
+        </div>
+
+        <div class="chart-box">
+          <h3>Atividades por área/projeto</h3>
+          <canvas id="areaChart"></canvas>
+        </div>
+
+        <div class="chart-box">
+          <h3>Atividades por categoria</h3>
+          <canvas id="categoryChart"></canvas>
+        </div>
+
+        <div class="chart-box">
+          <h3>Atividades por mês</h3>
+          <canvas id="monthChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Relatório de atividades</h2>
       <table>
         <thead>
           <tr>
             <th>Data</th>
             <th>Área / Projeto</th>
+            <th>Categoria</th>
             <th>Atividade</th>
+            <th>Resultado</th>
             <th>Status</th>
             <th>Prioridade</th>
+            <th>Tempo</th>
             <th>Observação</th>
             <th>Ações</th>
           </tr>
@@ -263,7 +358,8 @@
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('date').value = today;
 
-    let tasks = JSON.parse(localStorage.getItem('workTasks')) || [];
+    let tasks = JSON.parse(localStorage.getItem('workTasksDashboard')) || [];
+    let charts = {};
 
     form.addEventListener('submit', function(event) {
       event.preventDefault();
@@ -272,9 +368,12 @@
         id: Date.now(),
         date: document.getElementById('date').value,
         area: document.getElementById('area').value.trim(),
+        category: document.getElementById('category').value,
         activity: document.getElementById('activity').value.trim(),
+        result: document.getElementById('result').value.trim(),
         status: document.getElementById('status').value,
         priority: document.getElementById('priority').value,
+        hours: Number(document.getElementById('hours').value || 0),
         observation: document.getElementById('observation').value.trim()
       };
 
@@ -282,16 +381,17 @@
       saveTasks();
       form.reset();
       document.getElementById('date').value = today;
-      renderTasks();
+      renderAll();
     });
 
     function saveTasks() {
-      localStorage.setItem('workTasks', JSON.stringify(tasks));
+      localStorage.setItem('workTasksDashboard', JSON.stringify(tasks));
     }
 
     function getFilteredTasks() {
       const filterType = document.getElementById('filterType').value;
       const filterStatus = document.getElementById('filterStatus').value;
+      const filterArea = document.getElementById('filterArea').value.toLowerCase().trim();
       let startDate = document.getElementById('startDate').value;
       let endDate = document.getElementById('endDate').value;
 
@@ -321,51 +421,134 @@
       return tasks.filter(task => {
         const matchesDate = (!startDate || task.date >= startDate) && (!endDate || task.date <= endDate);
         const matchesStatus = filterStatus === 'all' || task.status === filterStatus;
-        return matchesDate && matchesStatus;
+        const matchesArea = !filterArea || task.area.toLowerCase().includes(filterArea);
+        return matchesDate && matchesStatus && matchesArea;
       }).sort((a, b) => b.date.localeCompare(a.date));
     }
 
-    function renderTasks() {
+    function renderAll() {
       const filteredTasks = getFilteredTasks();
+      renderSummary(filteredTasks);
+      renderTable(filteredTasks);
+      renderCharts(filteredTasks);
+    }
+
+    function renderSummary(list) {
+      const total = list.length;
+      const done = list.filter(t => t.status === 'Concluída').length;
+      const progress = list.filter(t => t.status === 'Andamento').length;
+      const pending = list.filter(t => t.status === 'Pendente').length;
+      const completionRate = total ? Math.round((done / total) * 100) : 0;
+      const totalHours = list.reduce((sum, task) => sum + Number(task.hours || 0), 0);
+
+      document.getElementById('totalTasks').textContent = total;
+      document.getElementById('doneTasks').textContent = done;
+      document.getElementById('progressTasks').textContent = progress;
+      document.getElementById('pendingTasks').textContent = pending;
+      document.getElementById('completionRate').textContent = completionRate + '%';
+      document.getElementById('totalHours').textContent = totalHours + 'h';
+    }
+
+    function renderTable(list) {
       const table = document.getElementById('taskTable');
       table.innerHTML = '';
 
-      filteredTasks.forEach(task => {
+      list.forEach(task => {
         const row = document.createElement('tr');
         row.innerHTML = `
           <td>${formatDate(task.date)}</td>
-          <td>${task.area}</td>
-          <td>${task.activity}</td>
+          <td>${escapeHTML(task.area)}</td>
+          <td>${escapeHTML(task.category || '-')}</td>
+          <td>${escapeHTML(task.activity)}</td>
+          <td>${escapeHTML(task.result || '-')}</td>
           <td><span class="status ${task.status}">${task.status === 'Andamento' ? 'Em andamento' : task.status}</span></td>
-          <td>${task.priority}</td>
-          <td>${task.observation || '-'}</td>
+          <td class="priority-${task.priority}">${task.priority}</td>
+          <td>${task.hours || 0}h</td>
+          <td>${escapeHTML(task.observation || '-')}</td>
           <td><button class="danger" onclick="deleteTask(${task.id})">Excluir</button></td>
         `;
         table.appendChild(row);
       });
-
-      updateSummary(filteredTasks);
     }
 
-    function updateSummary(list) {
-      document.getElementById('totalTasks').textContent = list.length;
-      document.getElementById('doneTasks').textContent = list.filter(t => t.status === 'Concluída').length;
-      document.getElementById('progressTasks').textContent = list.filter(t => t.status === 'Andamento').length;
-      document.getElementById('pendingTasks').textContent = list.filter(t => t.status === 'Pendente').length;
+    function renderCharts(list) {
+      createChart('statusChart', 'doughnut', countBy(list, 'status'));
+      createChart('areaChart', 'bar', countBy(list, 'area'));
+      createChart('categoryChart', 'bar', countBy(list, 'category'));
+      createChart('monthChart', 'line', countByMonth(list));
+    }
+
+    function createChart(canvasId, type, dataObject) {
+      const ctx = document.getElementById(canvasId);
+      const labels = Object.keys(dataObject);
+      const values = Object.values(dataObject);
+
+      if (charts[canvasId]) {
+        charts[canvasId].destroy();
+      }
+
+      charts[canvasId] = new Chart(ctx, {
+        type,
+        data: {
+          labels,
+          datasets: [{
+            label: 'Quantidade',
+            data: values,
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: type === 'doughnut'
+            }
+          },
+          scales: type === 'doughnut' ? {} : {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                precision: 0
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function countBy(list, field) {
+      return list.reduce((acc, task) => {
+        const key = task[field] || 'Não informado';
+        acc[key] = (acc[key] || 0) + 1;
+        return acc;
+      }, {});
+    }
+
+    function countByMonth(list) {
+      const months = {};
+
+      list.forEach(task => {
+        const [year, month] = task.date.split('-');
+        const key = `${month}/${year}`;
+        months[key] = (months[key] || 0) + 1;
+      });
+
+      return months;
     }
 
     function deleteTask(id) {
       if (!confirm('Deseja excluir esta atividade?')) return;
       tasks = tasks.filter(task => task.id !== id);
       saveTasks();
-      renderTasks();
+      renderAll();
     }
 
     function clearAll() {
       if (!confirm('Deseja apagar todos os registros? Essa ação não poderá ser desfeita.')) return;
       tasks = [];
       saveTasks();
-      renderTasks();
+      renderAll();
     }
 
     function exportCSV() {
@@ -376,33 +559,59 @@
         return;
       }
 
-      const headers = ['Data', 'Área/Projeto', 'Atividade', 'Status', 'Prioridade', 'Observação'];
+      const headers = ['Data', 'Área/Projeto', 'Categoria', 'Atividade', 'Resultado', 'Status', 'Prioridade', 'Tempo', 'Observação'];
       const rows = filteredTasks.map(task => [
         formatDate(task.date),
         task.area,
+        task.category,
         task.activity,
+        task.result,
         task.status === 'Andamento' ? 'Em andamento' : task.status,
         task.priority,
+        `${task.hours || 0}h`,
         task.observation
       ]);
 
       const csvContent = [headers, ...rows]
-        .map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(';'))
+        .map(row => row.map(value => `"${String(value || '').replace(/"/g, '""')}"`).join(';'))
         .join('\n');
 
-      const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+      downloadFile('\ufeff' + csvContent, 'relatorio_atividades.csv', 'text/csv;charset=utf-8;');
+    }
+
+    function exportJSON() {
+      if (tasks.length === 0) {
+        alert('Não há registros para exportar.');
+        return;
+      }
+
+      downloadFile(JSON.stringify(tasks, null, 2), 'backup_atividades.json', 'application/json');
+    }
+
+    function downloadFile(content, fileName, type) {
+      const blob = new Blob([content], { type });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = 'relatorio_atividades.csv';
+      link.download = fileName;
       link.click();
     }
 
     function formatDate(dateString) {
+      if (!dateString) return '-';
       const [year, month, day] = dateString.split('-');
       return `${day}/${month}/${year}`;
     }
 
-    renderTasks();
+    function escapeHTML(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    renderAll();
   </script>
 </body>
 </html>
