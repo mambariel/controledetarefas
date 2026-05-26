@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Tarefas do Trabalho</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f4f6f8;
+      color: #222;
+    }
+
+    header {
+      background: #1800ad;
+      color: white;
+      padding: 24px;
+      text-align: center;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    section {
+      background: white;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    h2 {
+      margin-top: 0;
+      color: #1800ad;
+    }
+
+    form, .filters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    input, select, textarea, button {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      background: #1800ad;
+      color: white;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    .danger {
+      background: #b00020;
+    }
+
+    .secondary {
+      background: #555;
+    }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      font-size: 14px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #ddd;
+      padding: 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #eee;
+    }
+
+    .status {
+      padding: 4px 8px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: bold;
+      display: inline-block;
+    }
+
+    .Concluída { background: #d7f7df; color: #146b2e; }
+    .Andamento { background: #fff2cc; color: #8a6500; }
+    .Pendente { background: #ffdada; color: #8a0000; }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: #f4f6f8;
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .card strong {
+      display: block;
+      font-size: 28px;
+      color: #1800ad;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Controle de Tarefas do Trabalho</h1>
+    <p>Registre atividades, acompanhe status e gere relatórios semanais ou mensais.</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Registrar atividade</h2>
+      <form id="taskForm">
+        <div>
+          <label for="date">Data</label>
+          <input type="date" id="date" required />
+        </div>
+
+        <div>
+          <label for="area">Área / Projeto</label>
+          <input type="text" id="area" placeholder="Ex: SISP, Licitação, Contratos" required />
+        </div>
+
+        <div>
+          <label for="status">Status</label>
+          <select id="status" required>
+            <option value="Concluída">Concluída</option>
+            <option value="Andamento">Em andamento</option>
+            <option value="Pendente">Pendente</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="priority">Prioridade</label>
+          <select id="priority" required>
+            <option value="Alta">Alta</option>
+            <option value="Média">Média</option>
+            <option value="Baixa">Baixa</option>
+          </select>
+        </div>
+
+        <div class="full">
+          <label for="activity">Atividade realizada</label>
+          <textarea id="activity" placeholder="Descreva a atividade realizada" required></textarea>
+        </div>
+
+        <div class="full">
+          <label for="observation">Observação</label>
+          <textarea id="observation" placeholder="Ex: pendências, próximos passos, envolvidos"></textarea>
+        </div>
+
+        <button type="submit" class="full">Salvar atividade</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Resumo</h2>
+      <div class="summary">
+        <div class="card"><strong id="totalTasks">0</strong>Total</div>
+        <div class="card"><strong id="doneTasks">0</strong>Concluídas</div>
+        <div class="card"><strong id="progressTasks">0</strong>Em andamento</div>
+        <div class="card"><strong id="pendingTasks">0</strong>Pendentes</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Filtros e relatório</h2>
+      <div class="filters">
+        <div>
+          <label for="filterType">Período</label>
+          <select id="filterType">
+            <option value="all">Todos</option>
+            <option value="week">Semana atual</option>
+            <option value="month">Mês atual</option>
+            <option value="custom">Período personalizado</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="startDate">Data inicial</label>
+          <input type="date" id="startDate" />
+        </div>
+
+        <div>
+          <label for="endDate">Data final</label>
+          <input type="date" id="endDate" />
+        </div>
+
+        <div>
+          <label for="filterStatus">Status</label>
+          <select id="filterStatus">
+            <option value="all">Todos</option>
+            <option value="Concluída">Concluída</option>
+            <option value="Andamento">Em andamento</option>
+            <option value="Pendente">Pendente</option>
+          </select>
+        </div>
+
+        <button onclick="renderTasks()">Aplicar filtros</button>
+        <button onclick="exportCSV()" class="secondary">Exportar CSV</button>
+        <button onclick="window.print()" class="secondary">Imprimir / PDF</button>
+        <button onclick="clearAll()" class="danger">Limpar tudo</button>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Área / Projeto</th>
+            <th>Atividade</th>
+            <th>Status</th>
+            <th>Prioridade</th>
+            <th>Observação</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="taskTable"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('taskForm');
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('date').value = today;
+
+    let tasks = JSON.parse(localStorage.getItem('workTasks')) || [];
+
+    form.addEventListener('submit', function(event) {
+      event.preventDefault();
+
+      const task = {
+        id: Date.now(),
+        date: document.getElementById('date').value,
+        area: document.getElementById('area').value.trim(),
+        activity: document.getElementById('activity').value.trim(),
+        status: document.getElementById('status').value,
+        priority: document.getElementById('priority').value,
+        observation: document.getElementById('observation').value.trim()
+      };
+
+      tasks.push(task);
+      saveTasks();
+      form.reset();
+      document.getElementById('date').value = today;
+      renderTasks();
+    });
+
+    function saveTasks() {
+      localStorage.setItem('workTasks', JSON.stringify(tasks));
+    }
+
+    function getFilteredTasks() {
+      const filterType = document.getElementById('filterType').value;
+      const filterStatus = document.getElementById('filterStatus').value;
+      let startDate = document.getElementById('startDate').value;
+      let endDate = document.getElementById('endDate').value;
+
+      const now = new Date();
+
+      if (filterType === 'week') {
+        const day = now.getDay();
+        const diffToMonday = day === 0 ? -6 : 1 - day;
+        const monday = new Date(now);
+        monday.setDate(now.getDate() + diffToMonday);
+
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+
+        startDate = monday.toISOString().split('T')[0];
+        endDate = sunday.toISOString().split('T')[0];
+      }
+
+      if (filterType === 'month') {
+        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+        const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+        startDate = firstDay.toISOString().split('T')[0];
+        endDate = lastDay.toISOString().split('T')[0];
+      }
+
+      return tasks.filter(task => {
+        const matchesDate = (!startDate || task.date >= startDate) && (!endDate || task.date <= endDate);
+        const matchesStatus = filterStatus === 'all' || task.status === filterStatus;
+        return matchesDate && matchesStatus;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    function renderTasks() {
+      const filteredTasks = getFilteredTasks();
+      const table = document.getElementById('taskTable');
+      table.innerHTML = '';
+
+      filteredTasks.forEach(task => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${formatDate(task.date)}</td>
+          <td>${task.area}</td>
+          <td>${task.activity}</td>
+          <td><span class="status ${task.status}">${task.status === 'Andamento' ? 'Em andamento' : task.status}</span></td>
+          <td>${task.priority}</td>
+          <td>${task.observation || '-'}</td>
+          <td><button class="danger" onclick="deleteTask(${task.id})">Excluir</button></td>
+        `;
+        table.appendChild(row);
+      });
+
+      updateSummary(filteredTasks);
+    }
+
+    function updateSummary(list) {
+      document.getElementById('totalTasks').textContent = list.length;
+      document.getElementById('doneTasks').textContent = list.filter(t => t.status === 'Concluída').length;
+      document.getElementById('progressTasks').textContent = list.filter(t => t.status === 'Andamento').length;
+      document.getElementById('pendingTasks').textContent = list.filter(t => t.status === 'Pendente').length;
+    }
+
+    function deleteTask(id) {
+      if (!confirm('Deseja excluir esta atividade?')) return;
+      tasks = tasks.filter(task => task.id !== id);
+      saveTasks();
+      renderTasks();
+    }
+
+    function clearAll() {
+      if (!confirm('Deseja apagar todos os registros? Essa ação não poderá ser desfeita.')) return;
+      tasks = [];
+      saveTasks();
+      renderTasks();
+    }
+
+    function exportCSV() {
+      const filteredTasks = getFilteredTasks();
+
+      if (filteredTasks.length === 0) {
+        alert('Não há registros para exportar.');
+        return;
+      }
+
+      const headers = ['Data', 'Área/Projeto', 'Atividade', 'Status', 'Prioridade', 'Observação'];
+      const rows = filteredTasks.map(task => [
+        formatDate(task.date),
+        task.area,
+        task.activity,
+        task.status === 'Andamento' ? 'Em andamento' : task.status,
+        task.priority,
+        task.observation
+      ]);
+
+      const csvContent = [headers, ...rows]
+        .map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(';'))
+        .join('\n');
+
+      const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'relatorio_atividades.csv';
+      link.click();
+    }
+
+    function formatDate(dateString) {
+      const [year, month, day] = dateString.split('-');
+      return `${day}/${month}/${year}`;
+    }
+
+    renderTasks();
+  </script>
+</body>
+</html>
